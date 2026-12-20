@@ -1,0 +1,36 @@
+name: Build Android libserver.so
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r21e
+
+      - name: Configure WAF for Android
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          python3 waf configure -T release --android=arm64-v8a,clang,21 --togles --build-games=hl2 --disable-warns --prefix=out
+
+      - name: Build libserver.so
+        run: |
+          python3 waf build --targets=server -j4
+          python3 waf install --targets=server
+
+      - name: Upload libserver.so
+        uses: actions/upload-artifact@v4
+        with:
+          name: libserver-android
+          path: out/libserver.so
